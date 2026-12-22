@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Calculateur de moyenne hors ligne pour le semestre 5 de la Licence 3 Télécommunications (11 modules, coefficient total 17).">
+  <meta name="theme-color" content="#071022">
+  <title>Moyenne L3 Télécom – S5</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1936'/%3E%3Cpath d='M32 50V22M24 50l8-28 8 28M26 38h12' stroke='%2322d3ee' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='32' cy='18' r='3.5' fill='%233b82f6'/%3E%3Cpath d='M22 12a14 14 0 0 0 0 12M42 12a14 14 0 0 1 0 12' stroke='%2322d3ee' stroke-width='2.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <style>
+/* =========================================================
+   Moyenne L3 Télécom – S5
+   Design mobile-first, hors ligne, fort contraste
+   Palette : Bleu nuit · Bleu électrique · Cyan · Texte blanc
+   ========================================================= */
+
+:root {
+  /* Couleurs de fond & surfaces opaques */
+  --bg-deep: #060e20;
+  --bg-mid: #0a1732;
+  --card-bg: #0f1f3d;
+  --card-bg-elevated: #122447;
+  --input-bg: #081329;
+  --modal-bg: #0e1d3a;
+
+  /* Bordures */
+  --border-subtle: #1e355e;
+  --border-strong: #2d4e88;
+  --border-focus: #22d3ee;
+
+  /* Accents */
+  --blue-electric: #3b82f6;
+  --blue-electric-dark: #2563eb;
+  --cyan: #22d3ee;
+  --cyan-dark: #0891b2;
+
+  /* Texte (fort contraste) */
+  --text-primary: #f8fafc;
+  --text-secondary: #b6c8e4;
+  --text-muted: #8ea5c9;
+
+  /* Statuts */
+  --success: #10b981;
+  --success-bright: #34d399;
+  --success-bg: #082d26;
+  --success-border: #176b56;
+
+  --danger: #ef4444;
+  --danger-bright: #f87171;
+  --danger-bg: #35141e;
+  --danger-border: #7f2634;
+
+  --warning-bg: #1e293b;
+
+  /* Rayons & ombres */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 10px 26px rgba(2, 6, 18, 0.45);
+  --shadow-result: 0 16px 40px rgba(2, 6, 18, 0.58);
+
+  /* Typographie système hors ligne */
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Transitions */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms var(--ease);
+  --t-med: 260ms var(--ease);
+}
+
+/* Reset minimal */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background-color: var(--bg-deep);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: radial-gradient(circle at 15% 10%, #0d2147 0%, var(--bg-deep) 52%, #040915 100%);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Liens accessibles */
+a {
+  color: var(--cyan);
+  text-decoration: none;
+  transition: color var(--t-fast);
+}
+
+a:hover {
+  color: #67e8f9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   Arrière-plan télécommunications SVG (discret, fixe)
+   ========================================================= */
+.telecom-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(6, 182, 212, 0.09), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 12% 88%, rgba(37, 99, 235, 0.12), transparent 72%);
+}
+
+.telecom-bg__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes wavePulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.radio-wave.wave-1 {
+  animation: wavePulse 3.6s ease-in-out infinite;
+}
+
+.radio-wave.wave-2 {
+  animation: wavePulse 3.6s ease-in-out 0.6s infinite;
+}
+
+.radio-wave.wave-3 {
+  animation: wavePulse 3.6s ease-in-out 1.2s infinite;
+}
+
+/* =========================================================
+   Barre de progression fine en haut
+   ========================================================= */
+.top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(15, 31, 61, 0.85);
+  z-index: 50;
+}
+
+.top-progress__bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--blue-electric), var(--cyan));
+  transition: width 320ms var(--ease), background 240ms var(--ease);
+}
+
+.top-progress__bar.is-pass {
+  background: linear-gradient(90deg, var(--success), var(--success-bright));
+}
+
+.top-progress__bar.is-fail {
+  background: linear-gradient(90deg, var(--danger), var(--danger-bright));
+}
+
+/* =========================================================
+   Conteneur principal (mobile-first)
+   ========================================================= */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2.5rem;
+}
+
+/* =========================================================
+   En-tête
+   ========================================================= */
+.app-header {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.2rem 1.15rem;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 1.5rem;
+}
+
+.app-header__top {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+  background: linear-gradient(145deg, #102a5c, #0a1b3d);
+  border: 1px solid #264980;
+}
+
+.app-header__titles {
+  min-width: 0;
+}
+
+.app-header__title {
+  margin: 0;
+  font-size: clamp(1.3rem, 4.4vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.app-header__subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.header-status {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.header-status__pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.header-status__text {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.header-status__dot {
+  color: var(--text-muted);
+}
+
+.header-status__saved {
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+.header-status__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: #163061;
+  border: 1px solid #2c5294;
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.85rem;
+  text-decoration: none;
+  transition: background-color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.header-status__jump:hover {
+  background-color: #1d3f7d;
+  border-color: var(--cyan);
+  color: var(--text-primary);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+/* Bannière noscript */
+.noscript-banner {
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: #fecaca;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  font-weight: 500;
+}
+
+/* =========================================================
+   Sections
+   ========================================================= */
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+  padding: 0 0.15rem;
+}
+
+.section__title {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.section__desc {
+  margin: 0.2rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.section__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.72rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background-color: #102448;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.section__badge.is-ready {
+  background-color: #0e2d4f;
+  border-color: #1d6491;
+  color: #a5f3fc;
+}
+
+/* Groupes de modules (A, B, C) */
+.module-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.module-group__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.65rem;
+  padding-left: 0.15rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+}
+
+.module-group__formula {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* Grille responsive des cartes */
+.module-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+/* =========================================================
+   Carte de module (opaque, fort contraste)
+   ========================================================= */
+.module-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1rem 0.95rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--t-fast), transform var(--t-med), background-color var(--t-fast);
+  animation: cardEnter 380ms var(--ease) both;
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.module-card:hover {
+  border-color: var(--border-strong);
+}
+
+.module-card:focus-within {
+  border-color: #38bdf8;
+  background-color: var(--card-bg-elevated);
+}
+
+.module-card.has-error {
+  border-color: var(--danger-border);
+}
+
+.module-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.module-card__heading {
+  min-width: 0;
+}
+
+.module-card__name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text-primary);
+}
+
+.module-card__formula {
+  margin: 0.22rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.coef-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background-color: #163264;
+  border: 1px solid #2b5499;
+  color: #e0f2fe;
+  white-space: nowrap;
+}
+
+/* Champs de saisie */
+.module-card__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.module-card__fields--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.field__weight {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.field__input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem 2.75rem 0.55rem 0.8rem;
+  font-family: inherit;
+  font-size: 16px; /* Empêche le zoom auto sur mobile iOS */
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--t-fast), background-color var(--t-fast);
+  appearance: none;
+}
+
+.field__input::placeholder {
+  color: #627ca3;
+  font-weight: 400;
+}
+
+.field__input:hover {
+  border-color: var(--border-strong);
+}
+
+.field__input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  background-color: #0b1936;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+
+.field__input.is-invalid {
+  border-color: var(--danger);
+  background-color: #210e18;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
+
+.field__suffix {
+  position: absolute;
+  right: 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+}
+
+.field__error {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--danger-bright);
+  font-weight: 500;
+}
+
+.field__error[hidden] {
+  display: none;
+}
+
+/* Pied de carte : moyenne module en direct */
+.module-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.72rem;
+  border-top: 1px solid #192e54;
+}
+
+.module-avg__label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.module-avg__value {
+  font-size: 0.96rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 0.22rem 0.62rem;
+  border-radius: 8px;
+  background-color: #0b1831;
+  color: var(--text-muted);
+  border: 1px solid #1a3056;
+  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.module-avg__value.is-pass {
+  background-color: var(--success-bg);
+  color: var(--success-bright);
+  border-color: var(--success-border);
+}
+
+.module-avg__value.is-fail {
+  background-color: var(--danger-bg);
+  color: var(--danger-bright);
+  border-color: var(--danger-border);
+}
+
+.module-avg__value.is-error {
+  background-color: var(--danger-bg);
+  color: var(--danger-bright);
+  border-color: var(--danger-border);
+  font-size: 0.8rem;
+}
+
+/* =========================================================
+   Section Résultat
+   ========================================================= */
+.result-section {
+  scroll-margin-top: 1.25rem;
+}
+
+.result-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.4rem 1.2rem;
+  box-shadow: var(--shadow-result);
+  transition: background-color var(--t-med), border-color var(--t-med);
+}
+
+.result-card[data-state="pass"] {
+  background: linear-gradient(180deg, #0b2c27 0%, #0d2138 100%);
+  border-color: #1f8a6e;
+}
+
+.result-card[data-state="fail"] {
+  background: linear-gradient(180deg, #331420 0%, #0f1f3d 100%);
+  border-color: #9e2e40;
+}
+
+.result-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.result-card__title {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.9rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.status-badge--pass {
+  background-color: var(--success);
+  color: #03221a;
+}
+
+.status-badge--fail {
+  background-color: var(--danger);
+  color: #fff5f5;
+}
+
+.status-badge--neutral {
+  background-color: #1c3158;
+  color: var(--text-secondary);
+}
+
+/* État en attente */
+.result-pending {
+  padding: 0.4rem 0 0.25rem;
+}
+
+.result-pending__message {
+  margin: 0 0 0.85rem;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.result-pending__message.has-error {
+  color: #fecaca;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background-color: #081329;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress-track__fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--blue-electric), var(--cyan));
+  transition: width 320ms var(--ease);
+}
+
+.result-pending__meta {
+  margin: 0.55rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* État final affiché */
+.result-final {
+  padding: 0.3rem 0;
+  animation: resultReveal 340ms var(--ease) both;
+}
+
+@keyframes resultReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.result-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.result-score__value {
+  font-size: clamp(2.6rem, 11vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.result-card[data-state="pass"] .result-score__value {
+  color: var(--success-bright);
+}
+
+.result-card[data-state="fail"] .result-score__value {
+  color: var(--danger-bright);
+}
+
+.result-score__denom {
+  font-size: clamp(1.15rem, 4vw, 1.5rem);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.result-verdict {
+  margin: 0 0 1.15rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.result-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.25rem;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem;
+  background-color: #09152c;
+  border: 1px solid #1d355e;
+  border-radius: var(--radius-sm);
+  padding: 0.68rem 0.55rem;
+  text-align: center;
+}
+
+.metric__label {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+.metric__value {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.result-card__actions {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.result-card__hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* =========================================================
+   Boutons
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.65rem 1.2rem;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--danger {
+  background-color: #2c1421;
+  border-color: #7d293a;
+  color: #fecaca;
+}
+
+.btn--danger:hover {
+  background-color: #3d192b;
+  border-color: var(--danger-bright);
+  color: #ffffff;
+}
+
+.btn--danger-solid {
+  background-color: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.btn--danger-solid:hover {
+  background-color: #b91c1c;
+}
+
+.btn--secondary {
+  background-color: #162b52;
+  border-color: #2c4e8a;
+  color: var(--text-primary);
+}
+
+.btn--secondary:hover {
+  background-color: #1f396a;
+  border-color: var(--cyan);
+}
+
+/* =========================================================
+   Pied de page
+   ========================================================= */
+.app-footer {
+  margin-top: 2rem;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.1rem;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+}
+
+.footer-credit {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.footer-credit strong {
+  color: var(--cyan);
+  letter-spacing: 0.02em;
+}
+
+.footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.footer-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  word-break: break-word;
+}
+
+/* =========================================================
+   Modale de confirmation accessible
+   ========================================================= */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(2, 6, 18, 0.78);
+  animation: fadeIn 180ms ease both;
+}
+
+.modal__dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--modal-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.4rem 1.3rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  animation: modalPop 220ms var(--ease) both;
+}
+
+.modal__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.modal__desc {
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* =========================================================
+   Toast
+   ========================================================= */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 120;
+  background-color: #102a52;
+  color: var(--text-primary);
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius-pill);
+  padding: 0.6rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  max-width: calc(100vw - 2rem);
+  text-align: center;
+  animation: toastIn 220ms var(--ease) both;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* =========================================================
+   Breakpoints responsive
+   ========================================================= */
+@media (max-width: 340px) {
+  .module-card__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .result-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .modal__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 640px) {
+  .app-shell {
+    padding: 2rem 1.5rem 3rem;
+  }
+
+  .app-header {
+    padding: 1.45rem 1.65rem;
+  }
+
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .result-card {
+    padding: 1.75rem 1.85rem;
+  }
+
+  .result-card__actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-links {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 880px) {
+  #tp-modules-container.module-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Respecter les préférences de mouvement réduit */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <!-- Arrière-plan décoratif télécommunications (discret, SVG pur, hors ligne) -->
+  <div class="telecom-bg" aria-hidden="true">
+    <svg class="telecom-bg__svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#06b6d4" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2" />
+          <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <!-- Halos atmosphériques très doux -->
+      <circle cx="180" cy="700" r="320" fill="url(#glowBlue)" />
+      <circle cx="1220" cy="180" r="340" fill="url(#glowCyan)" />
+
+      <!-- Nœuds et liaisons de réseau (en périphérie) -->
+      <g class="telecom-bg__network" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.16" fill="none">
+        <!-- Constellation haut gauche -->
+        <polyline points="60,90 165,140 250,75 340,155" />
+        <line x1="165" y1="140" x2="120" y2="265" />
+        <line x1="165" y1="140" x2="290" y2="240" />
+        <!-- Constellation bas droite -->
+        <polyline points="1110,720 1205,640 1315,695 1385,595" />
+        <line x1="1205" y1="640" x2="1265" y2="790" />
+        <line x1="1315" y1="695" x2="1265" y2="790" />
+        <line x1="1110" y1="720" x2="1030" y2="825" />
+        <!-- Liaison satellite -> sol -->
+        <path d="M1190 215 Q 990 420 790 610" stroke-dasharray="5 9" stroke-opacity="0.1" />
+        <path d="M235 615 Q 690 360 1190 215" stroke-dasharray="4 10" stroke-opacity="0.1" />
+      </g>
+
+      <g class="telecom-bg__nodes" fill="#22d3ee" fill-opacity="0.24">
+        <circle cx="60" cy="90" r="3.5" />
+        <circle cx="165" cy="140" r="5" />
+        <circle cx="250" cy="75" r="3" />
+        <circle cx="340" cy="155" r="3.5" />
+        <circle cx="120" cy="265" r="3" />
+        <circle cx="290" cy="240" r="2.5" />
+        <circle cx="1110" cy="720" r="3.5" />
+        <circle cx="1205" cy="640" r="5" />
+        <circle cx="1315" cy="695" r="3.5" />
+        <circle cx="1385" cy="595" r="3" />
+        <circle cx="1265" cy="790" r="3" />
+        <circle cx="1030" cy="825" r="2.5" />
+      </g>
+
+      <!-- Antenne relais (bas gauche) -->
+      <g class="telecom-bg__tower" transform="translate(80, 560)" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <!-- Ondes radio concentriques -->
+        <g class="wave-group" transform="translate(75, 42)" stroke="#22d3ee" stroke-width="1.6">
+          <path class="radio-wave wave-1" d="M-24,-18 A30,30 0 0,0 -24,18" stroke-opacity="0.28" />
+          <path class="radio-wave wave-1" d="M24,-18 A30,30 0 0,1 24,18" stroke-opacity="0.28" />
+          <path class="radio-wave wave-2" d="M-44,-34 A55,55 0 0,0 -44,34" stroke-opacity="0.2" />
+          <path class="radio-wave wave-2" d="M44,-34 A55,55 0 0,1 44,34" stroke-opacity="0.2" />
+          <path class="radio-wave wave-3" d="M-66,-50 A82,82 0 0,0 -66,50" stroke-opacity="0.13" />
+          <path class="radio-wave wave-3" d="M66,-50 A82,82 0 0,1 66,50" stroke-opacity="0.13" />
+        </g>
+        <!-- Structure treillis de l'antenne -->
+        <g stroke-opacity="0.2" stroke-width="2">
+          <line x1="75" y1="54" x2="75" y2="275" />
+          <polyline points="22,275 75,65 128,275" />
+          <line x1="57" y1="138" x2="93" y2="138" stroke-width="1.4" />
+          <line x1="45" y1="186" x2="105" y2="186" stroke-width="1.4" />
+          <line x1="33" y1="234" x2="117" y2="234" stroke-width="1.4" />
+          <!-- Croisillons -->
+          <line x1="57" y1="138" x2="105" y2="186" stroke-width="1.1" />
+          <line x1="93" y1="138" x2="45" y2="186" stroke-width="1.1" />
+          <line x1="45" y1="186" x2="117" y2="234" stroke-width="1.1" />
+          <line x1="105" y1="186" x2="33" y2="234" stroke-width="1.1" />
+          <!-- Base -->
+          <line x1="10" y1="275" x2="140" y2="275" stroke-width="2" />
+        </g>
+        <!-- Émetteur au sommet -->
+        <circle cx="75" cy="42" r="6" fill="#22d3ee" fill-opacity="0.3" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.5" />
+        <line x1="75" y1="18" x2="75" y2="36" stroke-opacity="0.28" stroke-width="2" />
+      </g>
+
+      <!-- Satellite (haut droite) -->
+      <g class="telecom-bg__satellite" transform="translate(1135, 110) rotate(-24 90 65)" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.22">
+        <!-- Panneau solaire gauche -->
+        <rect x="0" y="42" width="54" height="32" rx="3" fill="#0f2547" fill-opacity="0.28" />
+        <line x1="18" y1="42" x2="18" y2="74" stroke-opacity="0.18" />
+        <line x1="36" y1="42" x2="36" y2="74" stroke-opacity="0.18" />
+        <line x1="0" y1="58" x2="54" y2="58" stroke-opacity="0.18" />
+        <!-- Bras gauche -->
+        <line x1="54" y1="58" x2="72" y2="58" stroke-width="2" />
+        <!-- Corps du satellite -->
+        <rect x="72" y="34" width="36" height="48" rx="5" fill="#0f2547" fill-opacity="0.38" />
+        <line x1="72" y1="50" x2="108" y2="50" stroke-opacity="0.18" />
+        <line x1="72" y1="66" x2="108" y2="66" stroke-opacity="0.18" />
+        <!-- Bras droit -->
+        <line x1="108" y1="58" x2="126" y2="58" stroke-width="2" />
+        <!-- Panneau solaire droit -->
+        <rect x="126" y="42" width="54" height="32" rx="3" fill="#0f2547" fill-opacity="0.28" />
+        <line x1="144" y1="42" x2="144" y2="74" stroke-opacity="0.18" />
+        <line x1="162" y1="42" x2="162" y2="74" stroke-opacity="0.18" />
+        <line x1="126" y1="58" x2="180" y2="58" stroke-opacity="0.18" />
+        <!-- Antenne parabolique inférieure -->
+        <line x1="90" y1="82" x2="90" y2="95" />
+        <path d="M72,95 Q90,112 108,95" />
+        <circle cx="90" cy="108" r="2.2" fill="#22d3ee" fill-opacity="0.35" stroke="none" />
+        <!-- Faisceaux du satellite -->
+        <g class="sat-beams" stroke="#22d3ee" stroke-width="1.4">
+          <path class="radio-wave wave-1" d="M76,120 Q90,130 104,120" stroke-opacity="0.26" />
+          <path class="radio-wave wave-2" d="M64,132 Q90,147 116,132" stroke-opacity="0.18" />
+          <path class="radio-wave wave-3" d="M52,146 Q90,166 128,146" stroke-opacity="0.12" />
+        </g>
+      </g>
+
+      <!-- Courbe sinusoïdale discrète en arrière-plan -->
+      <path d="M0,450 C180,380 340,520 520,450 C700,380 860,520 1040,450 C1220,380 1340,490 1440,450" fill="none" stroke="#3b82f6" stroke-width="1.2" stroke-opacity="0.09" />
+    </svg>
+  </div>
+
+  <!-- Barre de progression fixe en haut de l'écran -->
+  <div class="top-progress" aria-hidden="true">
+    <div id="top-progress-bar" class="top-progress__bar"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- En-tête -->
+    <header class="app-header">
+      <div class="app-header__top">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 33V14" />
+            <path d="M13 33l7-19 7 19" />
+            <path d="M15.5 25h9" />
+            <circle cx="20" cy="11" r="2.6" fill="currentColor" stroke="none" />
+            <path d="M12.5 6.5a10 10 0 0 0 0 9" opacity="0.9" />
+            <path d="M27.5 6.5a10 10 0 0 1 0 9" opacity="0.9" />
+          </svg>
+        </div>
+        <div class="app-header__titles">
+          <h1 class="app-header__title">Moyenne L3 Télécom – S5</h1>
+          <p class="app-header__subtitle">11 modules · Coefficient total : 17 · Mode hors ligne</p>
+        </div>
+      </div>
+
+      <div class="header-status" aria-live="polite">
+        <div class="header-status__pill">
+          <span id="header-progress-text" class="header-status__text">0 / 16 notes saisies</span>
+          <span class="header-status__dot" aria-hidden="true">•</span>
+          <span id="header-save-state" class="header-status__saved">Sauvegarde auto</span>
+        </div>
+        <a href="#resultat" class="header-status__jump">Voir le résultat ↓</a>
+      </div>
+    </header>
+
+    <main id="main-content" class="app-main">
+      <noscript>
+        <div class="noscript-banner">
+          JavaScript est nécessaire pour calculer votre moyenne et sauvegarder vos notes localement.
+        </div>
+      </noscript>
+
+      <!-- Section 1 : Modules (A, B, C) -->
+      <section class="section" aria-labelledby="section-modules-title">
+        <div class="section__header">
+          <div>
+            <h2 id="section-modules-title" class="section__title">Modules</h2>
+            <p class="section__desc">8 modules d'enseignement · Total coefficients : 14</p>
+          </div>
+          <span id="subtotal-modules" class="section__badge">En attente</span>
+        </div>
+
+        <div id="modules-container" class="module-groups"></div>
+      </section>
+
+      <!-- Section 2 : Modules TP séparés (D) -->
+      <section class="section" aria-labelledby="section-tp-title">
+        <div class="section__header">
+          <div>
+            <h2 id="section-tp-title" class="section__title">Modules TP</h2>
+            <p class="section__desc">3 travaux pratiques indépendants (note TP 100 %) · Total coefficients : 3</p>
+          </div>
+          <span id="subtotal-tp" class="section__badge">En attente</span>
+        </div>
+
+        <div id="tp-modules-container" class="module-grid"></div>
+      </section>
+
+      <!-- Section 3 : Résultat final -->
+      <section id="resultat" class="section result-section" aria-labelledby="section-result-title">
+        <div class="result-card" id="result-card" data-state="incomplete">
+          <div class="result-card__head">
+            <h2 id="section-result-title" class="result-card__title">Résultat du semestre S5</h2>
+            <span id="result-status-badge" class="status-badge status-badge--neutral" hidden></span>
+          </div>
+
+          <!-- État incomplet ou avec erreurs -->
+          <div id="result-pending" class="result-pending">
+            <p id="result-pending-message" class="result-pending__message">
+              Saisissez toutes les notes (16 champs) pour afficher la moyenne finale.
+            </p>
+            <div class="progress-track" role="progressbar" aria-label="Progression des notes saisies" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" id="result-progressbar">
+              <div id="result-progress-fill" class="progress-track__fill"></div>
+            </div>
+            <p id="result-pending-meta" class="result-pending__meta">0 / 16 notes valides saisies</p>
+          </div>
+
+          <!-- État final (toutes les notes saisies et valides) -->
+          <div id="result-final" class="result-final" hidden aria-live="polite" aria-atomic="true">
+            <div class="result-score">
+              <span id="final-average-value" class="result-score__value">--,--</span>
+              <span class="result-score__denom">/ 20</span>
+            </div>
+            <p id="final-verdict-text" class="result-verdict"></p>
+            <div class="result-metrics">
+              <div class="metric">
+                <span class="metric__label">Somme pondérée</span>
+                <span id="metric-weighted-sum" class="metric__value">--</span>
+              </div>
+              <div class="metric">
+                <span class="metric__label">Coef total</span>
+                <span class="metric__value">17</span>
+              </div>
+              <div class="metric">
+                <span class="metric__label">Modules validés</span>
+                <span id="metric-passed-count" class="metric__value">-- / 11</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-card__actions">
+            <p class="result-card__hint">
+              Formule : Σ(moyenne module × coef) / 17. Les champs vides ne sont jamais comptés comme 0.
+            </p>
+            <button type="button" id="reset-btn" class="btn btn--danger">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Réinitialiser</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="app-footer">
+      <p class="footer-credit">Created by : <strong>NESSAH YOUVA</strong></p>
+      <ul class="footer-links">
+        <li>
+          <span>E-mail :</span>
+          <a href="mailto:youvaness84@gmail.com">youvaness84@gmail.com</a>
+        </li>
+        <li>
+          <span>Instagram :</span>
+          <a href="https://www.instagram.com/youva.nessah?bqrl=MXdybGpsd3QxdDA5OQ==" target="_blank" rel="noopener noreferrer">youva.nessah</a>
+        </li>
+      </ul>
+    </footer>
+  </div>
+
+  <!-- Boîte de dialogue de confirmation pour réinitialiser -->
+  <div id="confirm-modal" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-desc" hidden>
+    <div class="modal__backdrop" data-close-modal="true"></div>
+    <div class="modal__dialog" tabindex="-1">
+      <h3 id="confirm-modal-title" class="modal__title">Réinitialiser toutes les notes ?</h3>
+      <p id="confirm-modal-desc" class="modal__desc">
+        Cette action effacera toutes les notes saisies ainsi que la sauvegarde automatique locale.
+      </p>
+      <div class="modal__actions">
+        <button type="button" id="cancel-reset-btn" class="btn btn--secondary">Annuler</button>
+        <button type="button" id="confirm-reset-btn" class="btn btn--danger-solid">Oui, réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification discrète -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'moyenne_l3_telecom_s5_notes_v1';
+  const TOTAL_COEF = 17;
+  const PASS_THRESHOLD = 10;
+  const EPS = 1e-9;
+
+  // Définition des 11 modules (somme des coefficients = 17, 16 champs de notes)
+  const GROUPS = [
+    {
+      id: 'group-a',
+      section: 'modules',
+      label: 'Groupe A',
+      formulaDesc: 'TD × 0,4 + Examen × 0,6',
+      modules: [
+        {
+          id: 'ondes-propagation',
+          name: 'Ondes et propagation',
+          coef: 2,
+          formulaText: 'TD × 0,4 + Examen × 0,6',
+          fields: [
+            { key: 'td', label: 'TD', weight: 0.4, weightLabel: '40 %' },
+            { key: 'exam', label: 'Examen', weight: 0.6, weightLabel: '60 %' },
+          ],
+        },
+        {
+          id: 'systemes-reseaux-telecom',
+          name: 'Systèmes et réseaux de télécommunications',
+          coef: 2,
+          formulaText: 'TD × 0,4 + Examen × 0,6',
+          fields: [
+            { key: 'td', label: 'TD', weight: 0.4, weightLabel: '40 %' },
+            { key: 'exam', label: 'Examen', weight: 0.6, weightLabel: '60 %' },
+          ],
+        },
+        {
+          id: 'communications-analogiques',
+          name: 'Communications analogiques',
+          coef: 3,
+          formulaText: 'TD × 0,4 + Examen × 0,6',
+          fields: [
+            { key: 'td', label: 'TD', weight: 0.4, weightLabel: '40 %' },
+            { key: 'exam', label: 'Examen', weight: 0.6, weightLabel: '60 %' },
+          ],
+        },
+        {
+          id: 'traitement-signal',
+          name: 'Traitement du signal',
+          coef: 2,
+          formulaText: 'TD × 0,4 + Examen × 0,6',
+          fields: [
+            { key: 'td', label: 'TD', weight: 0.4, weightLabel: '40 %' },
+            { key: 'exam', label: 'Examen', weight: 0.6, weightLabel: '60 %' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'group-b',
+      section: 'modules',
+      label: 'Groupe B',
+      formulaDesc: 'TP × 0,4 + Examen × 0,6',
+      modules: [
+        {
+          id: 'calculateurs-interfacage',
+          name: 'Calculateurs et interfaçage',
+          coef: 2,
+          formulaText: 'TP × 0,4 + Examen × 0,6',
+          fields: [
+            { key: 'tp', label: 'TP', weight: 0.4, weightLabel: '40 %' },
+            { key: 'exam', label: 'Examen', weight: 0.6, weightLabel: '60 %' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'group-c',
+      section: 'modules',
+      label: 'Groupe C',
+      formulaDesc: 'Examen (100 %)',
+      modules: [
+        {
+          id: 'supports-transmission',
+          name: 'Supports de transmission',
+          coef: 1,
+          formulaText: 'Examen (100 %)',
+          fields: [
+            { key: 'exam', label: 'Examen', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+        {
+          id: 'capteurs-mesures',
+          name: 'Capteurs et mesures en télécommunication',
+          coef: 1,
+          formulaText: 'Examen (100 %)',
+          fields: [
+            { key: 'exam', label: 'Examen', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+        {
+          id: 'telephonie-droit',
+          name: 'Téléphonie et droit de télécommunication',
+          coef: 1,
+          formulaText: 'Examen (100 %)',
+          fields: [
+            { key: 'exam', label: 'Examen', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'group-d',
+      section: 'tp',
+      label: 'Modules TP',
+      formulaDesc: 'Note TP (100 %)',
+      modules: [
+        {
+          id: 'tp-traitement-signal',
+          name: 'TP Traitement du signal',
+          coef: 1,
+          formulaText: 'Note TP (100 %)',
+          fields: [
+            { key: 'tp', label: 'TP', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+        {
+          id: 'tp-communications-analogiques',
+          name: 'TP Communications analogiques',
+          coef: 1,
+          formulaText: 'Note TP (100 %)',
+          fields: [
+            { key: 'tp', label: 'TP', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+        {
+          id: 'tp-ondes-propagation',
+          name: 'TP Ondes et propagation',
+          coef: 1,
+          formulaText: 'Note TP (100 %)',
+          fields: [
+            { key: 'tp', label: 'TP', weight: 1, weightLabel: '100 %' },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const ALL_MODULES = GROUPS.flatMap((group) =>
+    group.modules.map((mod) => ({ ...mod, section: group.section }))
+  );
+  const TOTAL_FIELDS = ALL_MODULES.reduce((sum, mod) => sum + mod.fields.length, 0);
+
+  // Vérification de cohérence au chargement (coef total = 17)
+  const COMPUTED_COEF_SUM = ALL_MODULES.reduce((sum, mod) => sum + mod.coef, 0);
+  if (COMPUTED_COEF_SUM !== TOTAL_COEF) {
+    console.error(`Incohérence des coefficients : ${COMPUTED_COEF_SUM} au lieu de ${TOTAL_COEF}`);
+  }
+
+  // État local : dictionnaire { [fieldId]: string }
+  let rawValues = {};
+  const inputElements = [];
+  const moduleDomRefs = new Map();
+  let toastTimer = null;
+  let lastFocusedBeforeModal = null;
+
+  // Références DOM principales
+  const modulesContainer = document.getElementById('modules-container');
+  const tpModulesContainer = document.getElementById('tp-modules-container');
+  const topProgressBar = document.getElementById('top-progress-bar');
+  const headerProgressText = document.getElementById('header-progress-text');
+  const headerSaveState = document.getElementById('header-save-state');
+  const subtotalModulesEl = document.getElementById('subtotal-modules');
+  const subtotalTpEl = document.getElementById('subtotal-tp');
+
+  const resultCard = document.getElementById('result-card');
+  const resultStatusBadge = document.getElementById('result-status-badge');
+  const resultPending = document.getElementById('result-pending');
+  const resultPendingMessage = document.getElementById('result-pending-message');
+  const resultProgressBar = document.getElementById('result-progressbar');
+  const resultProgressFill = document.getElementById('result-progress-fill');
+  const resultPendingMeta = document.getElementById('result-pending-meta');
+  const resultFinal = document.getElementById('result-final');
+  const finalAverageValue = document.getElementById('final-average-value');
+  const finalVerdictText = document.getElementById('final-verdict-text');
+  const metricWeightedSum = document.getElementById('metric-weighted-sum');
+  const metricPassedCount = document.getElementById('metric-passed-count');
+
+  const resetBtn = document.getElementById('reset-btn');
+  const confirmModal = document.getElementById('confirm-modal');
+  const confirmDialog = confirmModal.querySelector('.modal__dialog');
+  const cancelResetBtn = document.getElementById('cancel-reset-btn');
+  const confirmResetBtn = document.getElementById('confirm-reset-btn');
+  const toastEl = document.getElementById('toast');
+
+  function getFieldId(moduleId, fieldKey) {
+    return `${moduleId}__${fieldKey}`;
+  }
+
+  /**
+   * Formate un nombre avec virgule française (ex. 10,00).
+   */
+  function formatScore(value, decimals = 2) {
+    const safeVal = Math.abs(value) < EPS ? 0 : value;
+    const factor = 10 ** decimals;
+    const rounded = Math.round((safeVal + Number.EPSILON) * factor) / factor;
+    return rounded.toFixed(decimals).replace('.', ',');
+  }
+
+  /**
+   * Analyse et valide une saisie de note (0 à 20, virgule ou point).
+   * Un champ vide retourne { status: 'empty' } et n'est jamais compté comme 0.
+   */
+  function parseGrade(input) {
+    const trimmed = String(input ?? '').trim();
+
+    if (trimmed === '') {
+      return { status: 'empty', value: null, error: '' };
+    }
+
+    if (/^-(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(trimmed)) {
+      return {
+        status: 'invalid',
+        value: null,
+        error: 'La note doit être comprise entre 0 et 20.',
+      };
+    }
+
+    if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(trimmed)) {
+      return {
+        status: 'invalid',
+        value: null,
+        error: 'Format invalide (ex. 12,5 ou 12.5).',
+      };
+    }
+
+    const num = Number(trimmed.replace(',', '.'));
+    if (!Number.isFinite(num) || num < 0 || num > 20) {
+      return {
+        status: 'invalid',
+        value: null,
+        error: 'La note doit être comprise entre 0 et 20.',
+      };
+    }
+
+    return { status: 'valid', value: num, error: '' };
+  }
+
+  function loadFromStorage() {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (!saved) return {};
+      const parsed = JSON.parse(saved);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveToStorage() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rawValues));
+      headerSaveState.textContent = 'Sauvegardé';
+    } catch {
+      headerSaveState.textContent = 'Stockage indisponible';
+    }
+  }
+
+  function clearStorage() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+      headerSaveState.textContent = 'Sauvegarde auto';
+    } catch {
+      headerSaveState.textContent = 'Stockage indisponible';
+    }
+  }
+
+  function showToast(message) {
+    if (toastTimer) {
+      window.clearTimeout(toastTimer);
+    }
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    toastTimer = window.setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2800);
+  }
+
+  /**
+   * Construit la carte HTML d'un module de façon sécurisée (DOM API).
+   */
+  function createModuleCard(mod, animIndex) {
+    const card = document.createElement('article');
+    card.className = 'module-card';
+    card.id = `card-${mod.id}`;
+    card.style.animationDelay = `${Math.min(animIndex * 35, 280)}ms`;
+
+    // En-tête de la carte
+    const top = document.createElement('div');
+    top.className = 'module-card__top';
+
+    const heading = document.createElement('div');
+    heading.className = 'module-card__heading';
+
+    const name = document.createElement('h3');
+    name.className = 'module-card__name';
+    name.textContent = mod.name;
+
+    const formula = document.createElement('p');
+    formula.className = 'module-card__formula';
+    formula.textContent = mod.formulaText;
+
+    heading.append(name, formula);
+
+    const coefBadge = document.createElement('span');
+    coefBadge.className = 'coef-badge';
+    coefBadge.textContent = `Coef ${mod.coef}`;
+
+    top.append(heading, coefBadge);
+
+    // Champs de saisie
+    const fieldsWrap = document.createElement('div');
+    fieldsWrap.className =
+      mod.fields.length === 1
+        ? 'module-card__fields module-card__fields--single'
+        : 'module-card__fields';
+
+    const fieldRefs = {};
+
+    mod.fields.forEach((field) => {
+      const fieldId = getFieldId(mod.id, field.key);
+      const errorId = `error-${fieldId}`;
+
+      const fieldContainer = document.createElement('div');
+      fieldContainer.className = 'field';
+
+      const label = document.createElement('label');
+      label.className = 'field__label';
+      label.setAttribute('for', fieldId);
+
+      const labelText = document.createElement('span');
+      labelText.textContent = field.label;
+
+      const weightText = document.createElement('span');
+      weightText.className = 'field__weight';
+      weightText.textContent = field.weightLabel;
+
+      label.append(labelText, weightText);
+
+      const inputWrap = document.createElement('div');
+      inputWrap.className = 'field__input-wrap';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = fieldId;
+      input.name = fieldId;
+      input.className = 'field__input';
+      input.setAttribute('inputmode', 'decimal');
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('spellcheck', 'false');
+      input.setAttribute('aria-describedby', errorId);
+      input.setAttribute('aria-label', `${field.label} — ${mod.name}`);
+      input.placeholder = '0 – 20';
+
+      if (typeof rawValues[fieldId] === 'string') {
+        input.value = rawValues[fieldId];
+      }
+
+      const suffix = document.createElement('span');
+      suffix.className = 'field__suffix';
+      suffix.setAttribute('aria-hidden', 'true');
+      suffix.textContent = '/20';
+
+      inputWrap.append(input, suffix);
+
+      const errorEl = document.createElement('p');
+      errorEl.id = errorId;
+      errorEl.className = 'field__error';
+      errorEl.setAttribute('role', 'alert');
+      errorEl.hidden = true;
+
+      fieldContainer.append(label, inputWrap, errorEl);
+      fieldsWrap.append(fieldContainer);
+
+      inputElements.push(input);
+      fieldRefs[field.key] = { fieldId, input, errorEl, weight: field.weight };
+
+      input.addEventListener('input', () => {
+        rawValues[fieldId] = input.value;
+        saveToStorage();
+        updateAll();
+      });
+
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const currentIdx = inputElements.indexOf(input);
+          if (currentIdx >= 0 && currentIdx < inputElements.length - 1) {
+            inputElements[currentIdx + 1].focus();
+          } else {
+            input.blur();
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      });
+    });
+
+    // Pied de carte : moyenne module en direct
+    const footer = document.createElement('div');
+    footer.className = 'module-card__footer';
+
+    const avgLabel = document.createElement('span');
+    avgLabel.className = 'module-avg__label';
+    avgLabel.textContent = 'Moyenne du module';
+
+    const avgValue = document.createElement('span');
+    avgValue.className = 'module-avg__value';
+    avgValue.id = `avg-${mod.id}`;
+    avgValue.textContent = '-- / 20';
+
+    footer.append(avgLabel, avgValue);
+    card.append(top, fieldsWrap, footer);
+
+    moduleDomRefs.set(mod.id, { card, fieldRefs, avgValue, mod });
+    return card;
+  }
+
+  function renderApp() {
+    let animIndex = 0;
+
+    GROUPS.forEach((group) => {
+      if (group.section === 'modules') {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'module-group';
+
+        const heading = document.createElement('p');
+        heading.className = 'module-group__label';
+        heading.innerHTML = '';
+
+        const labelStrong = document.createElement('span');
+        labelStrong.textContent = group.label;
+
+        const formulaSpan = document.createElement('span');
+        formulaSpan.className = 'module-group__formula';
+        formulaSpan.textContent = `· ${group.formulaDesc}`;
+
+        heading.append(labelStrong, formulaSpan);
+
+        const grid = document.createElement('div');
+        grid.className = 'module-grid';
+
+        group.modules.forEach((mod) => {
+          grid.append(createModuleCard(mod, animIndex++));
+        });
+
+        groupEl.append(heading, grid);
+        modulesContainer.append(groupEl);
+      } else {
+        group.modules.forEach((mod) => {
+          tpModulesContainer.append(createModuleCard(mod, animIndex++));
+        });
+      }
+    });
+
+    // Configurer enterkeyhint pour une navigation fluide au clavier mobile
+    inputElements.forEach((input, idx) => {
+      input.setAttribute('enterkeyhint', idx < inputElements.length - 1 ? 'next' : 'done');
+    });
+  }
+
+  function updateSectionBadge(el, sum, coefSum, isComplete) {
+    if (!isComplete) {
+      el.textContent = 'En attente';
+      el.classList.remove('is-ready');
+      return;
+    }
+    const avg = sum / coefSum;
+    el.textContent = `Moy. ${formatScore(avg)} / 20`;
+    el.classList.add('is-ready');
+  }
+
+  /**
+   * Met à jour tous les calculs, messages d'erreur, barres de progression et le résultat final.
+   */
+  function updateAll() {
+    let validFieldCount = 0;
+    let invalidFieldCount = 0;
+    let weightedSum = 0;
+    let passedModules = 0;
+    let allComplete = true;
+
+    let modulesSum = 0;
+    let modulesCoef = 0;
+    let modulesComplete = true;
+
+    let tpSum = 0;
+    let tpCoef = 0;
+    let tpComplete = true;
+
+    ALL_MODULES.forEach((mod) => {
+      const ref = moduleDomRefs.get(mod.id);
+      let modHasError = false;
+      let modAllValid = true;
+      let modAvg = 0;
+
+      mod.fields.forEach((field) => {
+        const fRef = ref.fieldRefs[field.key];
+        const parsed = parseGrade(rawValues[fRef.fieldId] ?? '');
+
+        if (parsed.status === 'valid') {
+          validFieldCount += 1;
+          modAvg += parsed.value * field.weight;
+          fRef.input.classList.remove('is-invalid');
+          fRef.input.setAttribute('aria-invalid', 'false');
+          fRef.errorEl.textContent = '';
+          fRef.errorEl.hidden = true;
+        } else if (parsed.status === 'invalid') {
+          invalidFieldCount += 1;
+          modHasError = true;
+          modAllValid = false;
+          fRef.input.classList.add('is-invalid');
+          fRef.input.setAttribute('aria-invalid', 'true');
+          fRef.errorEl.textContent = parsed.error;
+          fRef.errorEl.hidden = false;
+        } else {
+          modAllValid = false;
+          fRef.input.classList.remove('is-invalid');
+          fRef.input.setAttribute('aria-invalid', 'false');
+          fRef.errorEl.textContent = '';
+          fRef.errorEl.hidden = true;
+        }
+      });
+
+      ref.card.classList.toggle('has-error', modHasError);
+      ref.avgValue.classList.remove('is-pass', 'is-fail', 'is-error');
+
+      if (modHasError) {
+        ref.avgValue.textContent = 'Note invalide';
+        ref.avgValue.classList.add('is-error');
+        allComplete = false;
+      } else if (modAllValid) {
+        const isPassed = modAvg + EPS >= PASS_THRESHOLD;
+        ref.avgValue.textContent = `${formatScore(modAvg)} / 20`;
+        ref.avgValue.classList.add(isPassed ? 'is-pass' : 'is-fail');
+
+        weightedSum += modAvg * mod.coef;
+        if (isPassed) passedModules += 1;
+
+        if (mod.section === 'modules') {
+          modulesSum += modAvg * mod.coef;
+          modulesCoef += mod.coef;
+        } else {
+          tpSum += modAvg * mod.coef;
+          tpCoef += mod.coef;
+        }
+      } else {
+        ref.avgValue.textContent = '-- / 20';
+        allComplete = false;
+      }
+
+      if (mod.section === 'modules') {
+        if (!modAllValid || modHasError) modulesComplete = false;
+      } else if (!modAllValid || modHasError) {
+        tpComplete = false;
+      }
+    });
+
+    // Mise à jour des sous-totaux de section
+    updateSectionBadge(subtotalModulesEl, modulesSum, modulesCoef, modulesComplete);
+    updateSectionBadge(subtotalTpEl, tpSum, tpCoef, tpComplete);
+
+    // Progression globale
+    const pct = Math.round((validFieldCount / TOTAL_FIELDS) * 100);
+    topProgressBar.style.width = `${pct}%`;
+    topProgressBar.classList.remove('is-pass', 'is-fail');
+
+    headerProgressText.textContent = `${validFieldCount} / ${TOTAL_FIELDS} note${validFieldCount > 1 ? 's' : ''} saisie${validFieldCount > 1 ? 's' : ''}`;
+    resultProgressFill.style.width = `${pct}%`;
+    resultProgressBar.setAttribute('aria-valuenow', String(validFieldCount));
+
+    if (allComplete && invalidFieldCount === 0 && validFieldCount === TOTAL_FIELDS) {
+      const semesterAverage = weightedSum / TOTAL_COEF;
+      const isAdmitted = semesterAverage + EPS >= PASS_THRESHOLD;
+
+      resultCard.setAttribute('data-state', isAdmitted ? 'pass' : 'fail');
+      resultPending.hidden = true;
+      resultFinal.hidden = false;
+
+      finalAverageValue.textContent = formatScore(semesterAverage);
+      metricWeightedSum.textContent = formatScore(weightedSum);
+      metricPassedCount.textContent = `${passedModules} / ${ALL_MODULES.length}`;
+
+      resultStatusBadge.hidden = false;
+      resultStatusBadge.className = isAdmitted
+        ? 'status-badge status-badge--pass'
+        : 'status-badge status-badge--fail';
+      resultStatusBadge.textContent = isAdmitted ? 'Admis' : 'Non validé';
+
+      finalVerdictText.textContent = isAdmitted
+        ? 'Félicitations ! Votre semestre S5 est validé (moyenne ≥ 10,00).'
+        : 'Semestre non validé (moyenne inférieure à 10,00).';
+
+      topProgressBar.classList.add(isAdmitted ? 'is-pass' : 'is-fail');
+    } else {
+      resultCard.setAttribute('data-state', 'incomplete');
+      resultPending.hidden = false;
+      resultFinal.hidden = true;
+      resultStatusBadge.hidden = true;
+
+      const missingCount = TOTAL_FIELDS - validFieldCount - invalidFieldCount;
+
+      if (invalidFieldCount > 0) {
+        resultPendingMessage.textContent = `${invalidFieldCount} note${invalidFieldCount > 1 ? 's' : ''} invalide${invalidFieldCount > 1 ? 's' : ''}. Corrigez les champs en rouge pour calculer la moyenne finale.`;
+        resultPendingMessage.classList.add('has-error');
+      } else if (validFieldCount === 0) {
+        resultPendingMessage.textContent = `Saisissez toutes les notes (${TOTAL_FIELDS} champs) pour afficher la moyenne finale.`;
+        resultPendingMessage.classList.remove('has-error');
+      } else {
+        resultPendingMessage.textContent = `Il reste ${missingCount} note${missingCount > 1 ? 's' : ''} à saisir pour afficher la moyenne finale.`;
+        resultPendingMessage.classList.remove('has-error');
+      }
+
+      const errorSuffix =
+        invalidFieldCount > 0
+          ? ` · ${invalidFieldCount} invalide${invalidFieldCount > 1 ? 's' : ''}`
+          : '';
+      resultPendingMeta.textContent = `${validFieldCount} / ${TOTAL_FIELDS} notes valides saisies${errorSuffix}`;
+    }
+  }
+
+  // Gestion de la modale de réinitialisation
+  function openConfirmModal() {
+    lastFocusedBeforeModal = document.activeElement;
+    confirmModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    confirmDialog.focus();
+  }
+
+  function closeConfirmModal() {
+    confirmModal.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+
+  function resetAllNotes() {
+    rawValues = {};
+    inputElements.forEach((input) => {
+      input.value = '';
+    });
+    clearStorage();
+    updateAll();
+    closeConfirmModal();
+    showToast('Toutes les notes ont été réinitialisées.');
+  }
+
+  resetBtn.addEventListener('click', openConfirmModal);
+  cancelResetBtn.addEventListener('click', closeConfirmModal);
+  confirmResetBtn.addEventListener('click', resetAllNotes);
+
+  confirmModal.addEventListener('click', (event) => {
+    if (event.target.dataset && event.target.dataset.closeModal === 'true') {
+      closeConfirmModal();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !confirmModal.hidden) {
+      closeConfirmModal();
+    }
+  });
+
+  // Initialisation
+  rawValues = loadFromStorage();
+  renderApp();
+  updateAll();
+
+  if (Object.values(rawValues).some((v) => String(v ?? '').trim() !== '')) {
+    headerSaveState.textContent = 'Notes restaurées';
+  }
+})();
+
+</script>
+</body>
+</html>
